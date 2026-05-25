@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>영지 쟁탈전</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: #07070a;
+            color: #ddd;
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        /* 쾌적한 게이밍 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0c0c12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #252538;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fca311;
+        }
+
+        .layout-container {
+            max-width: 1550px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #11111a;
+            border: 1px solid #222230;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.3s;
+        }
+        .panel:hover {
+            border-color: #33334d;
+        }
+
+        .lord-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #fca311;
+            box-shadow: 0 0 10px rgba(252, 163, 17, 0.1);
+        }
+
+        .quad-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .flex-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            font-size: 1.15em;
+            color: #fff;
+            border-left: 4px solid #fca311;
+            padding-left: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .console-box {
+            background: #050508;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 10px;
+            overflow-y: auto;
+            border: 1px solid #1f1f2e;
+            border-radius: 4px;
+            line-height: 1.4;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            background: #fca311;
+            border: none;
+            border-radius: 4px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:hover {
+            background: #ffd166;
+            box-shadow: 0 0 8px rgba(252, 163, 17, 0.4);
+        }
+        .btn-danger {
+            background: #e63946;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #ff4d4d;
+            box-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
+        }
+
+        .char-status {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        .char-status.dead { background: #ff4d4d; color: #fff; }
+        .char-status.deployed { background: #4da6ff; color: #000; }
+
+        .split-grid-50 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .table-ranking {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88em;
+        }
+        .table-ranking th, .table-ranking td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #1a1a24;
+            text-align: left;
+        }
+        .table-ranking th {
+            color: #ffd166;
+            border-bottom: 2px solid #252538;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+            max-height: 140px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .inv-card {
+            background: #161622;
+            border: 1px solid #252535;
+            padding: 6px;
+            border-radius: 4px;
+            font-size: 0.83em;
+        }
+
+        @media (max-width: 1100px) {
+            .quad-grid, .split-grid-50 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 🔮 스킬 페이지 및 마인드맵 특화 그래픽 스타일 */
+        .skill-modal-content {
+            background: #08080d !important;
+            border: 2px solid #800080 !important;
+            border-radius: 12px !important;
+            width: 95% !important;
+            max-width: 1300px !important;
+            height: 90vh !important;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 35px rgba(128, 0, 128, 0.6) !important;
+        }
+
+        .skill-tab-container {
+            display: flex;
+            background: #11111c;
+            border-bottom: 1px solid #252538;
+            padding: 10px 20px;
+            gap: 12px;
+        }
+
+        .skill-tab-btn {
+            background: #161626;
+            border: 1px solid #2f2f45;
+            color: #8a8a9e;
+            padding: 8px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: all 0.2s ease;
+        }
+
+        .skill-tab-btn.active {
+            background: #800080;
+            border-color: #b339b3;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(128, 0, 128, 0.6);
+        }
+
+        .mindmap-viewport {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+            background: #050508;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mindmap-branch-tree {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 40px;
+            min-width: max-content;
+        }
+
+        .mindmap-node {
+            background: #12121a;
+            border: 2px solid #2d2d3d;
+            border-radius: 10px;
+            padding: 15px;
+            width: 260px;
+            box-sizing: border-box;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            color: #b0b0b8;
+        }
+
+        .mindmap-node.learned {
+            border-color: #ffd166;
+            background: #151522;
+            box-shadow: 0 0 15px rgba(255, 209, 102, 0.15);
+            color: #e2e2e9;
+        }
+
+        .mindmap-node.equipped {
+            border-color: #55ff55;
+            background: #152215;
+            box-shadow: 0 0 20px rgba(85, 255, 85, 0.25);
+            color: #fff;
+        }
+
+        .mindmap-node-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #2a2a3a;
+            padding-bottom: 6px;
+        }
+
+        .mindmap-node.learned .mindmap-node-title {
+            color: #ffd166;
+        }
+
+        .mindmap-node.equipped .mindmap-node-title {
+            color: #55ff55;
+        }
+
+        .mindmap-node-details {
+            font-size: 0.83em;
+            line-height: 1.5;
+            text-align: left;
+            margin-bottom: 10px;
+        }
+
+        .mindmap-node-meta {
+            background: #0a0a0f;
+            padding: 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            margin-top: 6px;
+            border: 1px solid #1f1f2e;
+        }
+
+        .mindmap-arrow {
+            font-size: 2em;
+            color: #ffd166;
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(255, 209, 102, 0.3);
+            user-select: none;
+        }
+
+        .mindmap-arrow.locked {
+            color: #222230;
+            text-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1단계: 가입 & 로그인 화면 (공백 단독 ID 방지 검증 포함) -->
+    <div id="loginScreen" style="padding: 50px; text-align: center; max-width: 400px; margin: 100px auto; background: #11111a; border-radius: 8px; border: 1px solid #222230;">
+        <h1 style="color: #ffd166; margin-bottom: 5px;">🏰 대륙 영지 쟁탈전</h1>
+        <p style="color: #a8a8b3; margin-bottom: 25px; font-size: 0.9em;">지배자 영주가 되어 영토를 넓히십시오.</p>
+        <input type="text" id="loginId" placeholder="영주 아이디" style="width:100%; padding:10px; margin-bottom:12px; background:#050508; color:#fff; border:1px solid #333; border-radius: 4px; box-sizing: border-box;">
+        <input type="password" id="loginPw" placeholder="비밀번호" style="width:100%; padding:10px; margin-bottom:20px; background:#050508; color:#fff; border:1px solid #333; border-radius: 4px; box-sizing: border-box;">
+        <button class="btn" onclick="attemptLogin()" style="width:100%; padding: 12px; font-size: 1.05em; margin-bottom:12px;">영지 접속 (로그인)</button>
+        <button class="btn btn-danger" onclick="attemptSignup()" style="width:100%; padding: 10px; font-size: 0.95em; background: #222; border: 1px solid #444;">작위 가입 신청</button>
+    </div>
+
+    <!-- 2단계: 주권 관제실 실시간 가동 화면 -->
+    <div id="gameScreen" style="display: none;" class="layout-container">
+        
+        <!-- 영주 프로필 및 마스터 도구 트리거 헤더 -->
+        <header class="panel lord-header">
+            <div>
+                <h1 style="margin:0 0 4px 0; color: #fca311; font-size: 1.6em; letter-spacing: -1px;">🏰 대륙 주권 영지 관제실</h1>
+                <div style="font-size: 1.02em;">
+                    작위 영주명: <span id="playerNameDisplay" onclick="editPlayerName()" style="font-weight:bold; color:#ffd166; cursor:pointer; text-decoration: underline;">로딩 중...</span> ✏️
+                    <button class="btn" id="adminToolBtn" onclick="openAdminModal()" style="display:none; padding:2px 8px; font-size:0.8em; margin-left:10px; background:#9d4edd; color:#fff;">🛠️ 어드민 도구</button>
+                </div>
+                <div style="margin-top: 5px; font-size: 0.88em; color: #a8a8b3;">
+                    🚩 내가 정복한 요새 영지: <span id="playerTerritories" style="color: #55ff55; font-weight: bold;">없음</span>
+                    <span style="display: none;"><strong id="playerGold">0</strong></span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button class="btn" style="background: #fca311; color: #000; padding: 10px 15px;" onclick="window.location.href='ranking.html'">🏆 서버 명예전당</button>
+                <button class="btn btn-danger" style="padding: 10px 15px;" onclick="logout()">🚪 대륙 로그아웃</button>
+            </div>
+        </header>
+
+        <!-- 중단 병렬 영웅 육성 / 개인 토벌 배치 그리드 -->
+        <div class="quad-grid">
+            
+            <div class="flex-column">
+                <!-- 나의 영웅단 배치 영역 -->
+                <div class="panel" style="flex: 1; min-height: 530px; display: flex; flex-direction: column;">
+                    <h2>
+                        <span>🛡️ 나의 영웅단 (<span id="charCount" style="color:#ffd166;">0</span>/2)</span>
+                        <button class="btn" id="createCharBtn" onclick="createCharacter()" style="font-size: 0.8em; padding: 3px 8px;">+ 영웅 소환</button>
+                    </h2>
+                    <div id="characterList" style="flex: 1; overflow-y: visible; padding-right: 3px;"></div>
+                </div>
+
+                <!-- 아이템 창고 보관 & 상점 배치 영역 -->
+                <div class="panel" style="min-height: 380px;">
+                    <h2 style="color:#55ff55; border-color:#55ff55;">🎒 아이템 보관함</h2>
+                    <div id="inventoryContainer" class="inventory-grid" style="margin-bottom: 20px;">
+                        <div style="color: #666; font-size: 0.9em; padding: 10px;">보관된 아이템이 없습니다.</div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-top: 1px solid #222230; padding-top: 12px;">
+                        <h2 style="margin:0; border:none; padding:0; font-size:1.1em;">🛒 모험가 상점</h2>
+                        <span style="font-size: 0.95em; background: #050508; padding: 4px 12px; border-radius: 15px; border: 1px solid #ffd166; font-weight: bold;">
+                            보유 자산: <strong id="shopGoldDisplay" style="color: #ffd166;">0</strong> <span style="color:#ffd166; font-size:0.85em;">G</span>
+                        </span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                        <div style="background:#161622; padding:8px; border-radius:4px; border: 1px solid #252535;">
+                            <span style="color:#ff4d4d; font-size:0.85em; font-weight:bold;">⚔️ 무기 대장간</span>
+                            <select id="shop_item_weapon" style="width:100%; margin:5px 0; padding:4px; background:#050508; color:#fff; border:1px solid #333; font-size:0.8em;"></select>
+                            <button class="btn" style="width: 100%; font-size:0.8em; padding:4px;" onclick="buyEquipmentToInventory('weapon')">무기 구입</button>
+                        </div>
+                        <div style="background:#161622; padding:8px; border-radius:4px; border: 1px solid #252535;">
+                            <span style="color:#4da6ff; font-size:0.85em; font-weight:bold;">🛡️ 방어구 상가</span>
+                            <select id="shop_item_armor" style="width:100%; margin:5px 0; padding:4px; background:#050508; color:#fff; border:1px solid #333; font-size:0.8em;"></select>
+                            <button class="btn" style="width: 100%; font-size:0.8em; padding:4px;" onclick="buyEquipmentToInventory('armor')">방어구 구입</button>
+                        </div>
+                        <div style="background:#161622; padding:8px; border-radius:4px; border: 1px solid #252535;">
+                            <span style="color:#ffd166; font-size:0.85em; font-weight:bold;">💍 액세서리 세공</span>
+                            <select id="shop_item_accessory" style="width:100%; margin:5px 0; padding:4px; background:#050508; color:#fff; border:1px solid #333; font-size:0.8em;"></select>
+                            <button class="btn" style="width: 100%; font-size:0.8em; padding:4px;" onclick="buyEquipmentToInventory('accessory')">장신구 구입</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="flex-column">
+                <!-- 개인던전 토벌구역 배치 영역 -->
+                <div class="panel" style="flex: 1; min-height: 600px; max-height: 600px; display: flex; flex-direction: column;">
+                    <h2 style="color: #ff9f1c; border-color: #ff9f1c;">🦇 개인 던전 토벌 구역</h2>
+                    <div id="dungeonList" style="flex: 1; display: grid; grid-template-columns: 1fr; gap: 8px; overflow-y: auto; padding-right: 5px; max-height: 600px;"></div>
+                </div>
+
+                <!-- 실시간 개인 던전 상황 중계 로그 박스 -->
+                <div class="panel" style="height: 350px; display: flex; flex-direction: column;">
+                    <h2>
+                        <span>⚔️ 실시간 던전 전투 상황 중계</span>
+                        <button class="btn" style="padding: 2px 6px; font-size: 0.72em; background: #222; border:1px solid #333; color:#fff;" onclick="document.getElementById('battleLogConsole').innerHTML='<p style=\'color:#666\'>토벌이 시작되면 초단위 전투 정보가 정밀 중계됩니다.</p>'">로그 청소</button>
+                    </h2>
+                    <div id="battleLogConsole" class="console-box" style="flex: 1; font-size: 0.85em; background: #050508; border-color: #222230;">
+                        <p style="color: #666;">토벌이 시작되면 초단위 전투 정보가 정밀 중계됩니다.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- PVP 대전 패널 -->
+        <div class="panel" style="border-color: #e63946; border-width: 1px;">
+            <h2 style="color:#e63946; border-color:#e63946; margin-bottom:10px;">⚔️ 영주간 PVP 대전장</h2>
+
+            <div style="display:flex; gap:15px; margin-bottom:15px; flex-wrap:wrap;">
+                <div style="background:#0c0c12; border:1px solid #1f1f2e; border-radius:6px; padding:10px 18px; flex:1; min-width:130px; text-align:center;">
+                    <div style="color:#a8a8b3; font-size:0.82em; margin-bottom:3px;">🏅 나의 명성치</div>
+                    <div id="myPvpScore" style="color:#ff6b6b; font-size:1.5em; font-weight:bold;">0</div>
+                </div>
+                <div style="background:#0c0c12; border:1px solid #1f1f2e; border-radius:6px; padding:10px 18px; flex:1; min-width:130px; text-align:center;">
+                    <div style="color:#a8a8b3; font-size:0.82em; margin-bottom:3px;">🎖️ 보유 무훈장</div>
+                    <div id="myPvpMedal" style="color:#ffd166; font-size:1.5em; font-weight:bold;">0</div>
+                </div>
+                <div style="background:#0c0c12; border:1px solid #1f1f2e; border-radius:6px; padding:10px 18px; flex:1; min-width:130px; text-align:center;">
+                    <div style="color:#a8a8b3; font-size:0.82em; margin-bottom:3px;">⚡ 도전 잔여횟수</div>
+                    <div><span id="myPvpCharge" style="color:#55efc4; font-size:1.5em; font-weight:bold;">10</span><span style="color:#888; font-size:0.85em;"> / 10</span></div>
+                    <div style="color:#666; font-size:0.7em;">1시간마다 1회 충전</div>
+                </div>
+                <div style="background:#0c0c12; border:1px solid #1f1f2e; border-radius:6px; padding:8px 14px; flex:2; min-width:200px;">
+                    <div style="color:#ffd166; font-size:0.82em; font-weight:bold; margin-bottom:5px;">📋 보상 안내</div>
+                    <div style="font-size:0.78em; color:#a8a8b3; line-height:1.6;">
+                        개인전 승리: 명성치 +30 / 무훈장 +15<br>
+                        개인전 패배: 명성치 -10 / 무훈장 +3<br>
+                        소대전 승리: 명성치 +50 / 무훈장 +25<br>
+                        소대전 패배: 명성치 -15 / 무훈장 +5
+                    </div>
+                </div>
+            </div>
+
+            <div class="split-grid-50" style="gap:15px;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <h3 style="margin:0; color:#fff; font-size:0.95em; border-left:3px solid #e63946; padding-left:6px;">🎯 도전 가능한 영주 목록</h3>
+                        <button class="btn" onclick="loadPvpPanel()" style="font-size:0.78em; padding:2px 8px; background:#222; color:#fff; border:1px solid #333;">🔄 새로고침</button>
+                    </div>
+                    <div id="pvpOpponentList" style="max-height:420px; overflow-y:auto; padding-right:4px;">
+                        <div style="color:#666; font-size:0.9em; padding:10px;">로딩 중...</div>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <div style="background:#050508; border:1px solid #222230; border-radius:6px; padding:10px; height:250px; display:flex; flex-direction:column;">
+                        <h3 style="color:#e63946; margin:0 0 6px 0; font-size:0.88em; display:flex; justify-content:space-between; align-items:center;">
+                            <span>⚔️ PVP 전투 결과 중계</span>
+                            <button class="btn" onclick="document.getElementById('pvpLogConsole').innerHTML=''" style="padding:1px 5px; font-size:0.75em; background:#222; color:#fff;">초기화</button>
+                        </h3>
+                        <div id="pvpLogConsole" class="console-box" style="flex:1; font-size:0.82em; background:#050508; border:none; overflow-y:auto;">
+                            <p style="color:#666;">PVP 도전 시 전투 결과가 이곳에 표시됩니다.</p>
+                        </div>
+                    </div>
+                    <div style="background:#050508; border:1px solid #222230; border-radius:6px; padding:10px;">
+                        <h3 style="color:#ff6b6b; margin:0 0 8px 0; font-size:0.88em; border-left:3px solid #e63946; padding-left:6px;">🏆 PVP 명성 랭킹 TOP 10</h3>
+                        <table class="table-ranking">
+                            <thead><tr style="color:#ffd166;"><th>순위</th><th>영주</th><th>명성치</th><th>무훈장</th></tr></thead>
+                            <tbody id="pvpRankingBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단: 영지 관리 및 실시간 다대다 공성전 전장 구역 -->
+        <div class="panel" style="border-color: #4da6ff; border-width: 1px;">
+            <h2 style="color: #4da6ff; border-color: #4da6ff; margin-bottom:10px;">🚩 영지 지배 수호 및 대규모 실시간 공성전</h2>
+            <div style="background:#11111a; padding:10px; margin-bottom:15px; border-radius:5px; text-align:center; border: 1px solid #222230; font-size:0.95em;">
+                <span>공성전 정산 및 세무 정산까지 남은 시간:</span> 
+                <strong id="siegeTimer" style="color:#ffd166; font-size:1.1em; margin: 0 10px;">00:00:00</strong>
+                
+                <!-- 마스터 계정 전용 특화 제어 박스 -->
+                <div id="adminControls" style="display:none; margin-top: 10px; border-top: 1px dashed #333; padding-top: 10px;">
+                    <button class="btn" onclick="triggerSiegeEvent()" style="background:#e63946; color:#fff; font-size: 0.85em; padding: 6px 14px;">⚡ 공성전 연산 즉시 강제 발효 (어드민 전용)</button>
+                    <button class="btn" onclick="triggerAdminRecovery()" style="background:#4da6ff; color:#000; font-size: 0.85em; padding: 6px 14px; margin-left:10px;">⚡ 자연 스태미너 강제 회복 정산 (어드민 전용)</button>
+                </div>
+            </div>
+
+            <div class="split-grid-50">
+                <!-- 대륙 요새 주권 전황 현황 -->
+                <div>
+                    <h3 style="margin-top:0; color:#fff; font-size:0.95em; border-left:3px solid #fca311; padding-left:6px; margin-bottom:8px;">대륙 요새 주권 전황 현황</h3>
+                    <div id="territoryList" style="max-height: 480px; overflow-y: auto; padding-right: 5px;"></div>
+                </div>
+
+                <!-- 실시간 공성전 결산 정밀 중계 로그 -->
+                <div style="background:#050508; border:1px solid #222230; border-radius:6px; padding:10px; display:flex; flex-direction:column; height:480px; box-sizing:border-box;">
+                    <h3 style="color:#4da6ff; margin:0 0 8px 0; display:flex; justify-content:space-between; align-items:center; font-size:0.9em;">
+                        <span>🏰 실시간 공성전 결산 정밀 중계 로그</span>
+                        <button class="btn" style="padding: 1px 5px; font-size:0.75em; background:#222; color:#fff;" onclick="document.getElementById('siegeLogConsole').innerHTML='<p style=\'color:#666\'>다음 정각 공성전이 정산되면 대륙 격전 중계가 이곳에 기록됩니다.</p>'">초기화</button>
+                    </h3>
+                    <div id="siegeLogConsole" class="console-box" style="flex:1; height:auto; background:#050508; font-size:0.82em; border:none;">
+                        <p style="color: #666;">다음 정각 공성전이 정산되면 대륙 격전 중계가 이곳에 기록됩니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 최하단: 실시간 대륙 지배력 지표 및 서열 명부 -->
+        <div class="panel" style="border-color: #fca311; border-width: 1px;">
+            <h2 style="color:#fca311; border-color:#fca311; margin-bottom:10px;">📊 실시간 대륙 지배력 지표 및 서열 명부</h2>
+            <div class="split-grid-50">
+                <div style="background:#050508; padding:12px; border-radius:6px; border:1px solid #1f1f2e;">
+                    <h3 style="color:#4da6ff; margin-top:0; font-size:0.95em; border-left:3px solid #4da6ff; padding-left:6px; margin-bottom:8px;">👥 영주 총 레벨 합산 서열</h3>
+                    <table class="table-ranking">
+                        <thead><tr style="color:#ffd166;"><th>순위</th><th>영주 닉네임</th><th>레벨 총합</th></tr></thead>
+                        <tbody id="mainRankingBody"></tbody>
+                    </table>
+                </div>
+                <div style="background:#050508; padding:12px; border-radius:6px; border:1px solid #1f1f2e;">
+                    <h3 style="color:#ffd166; margin-top:0; font-size:0.95em; border-left:3px solid #ffd166; padding-left:6px; margin-bottom:8px;">👑 전 대륙 최강 영웅 TOP 10</h3>
+                    <table class="table-ranking">
+                        <thead><tr style="color:#ffd166;"><th>서열</th><th>영웅 (소속 영주)</th><th>전투력 수치(레벨)</th></tr></thead>
+                        <tbody id="heroRankingBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 운영자 마스터 제어용 독립 팝업 패널 -->
+    <div id="adminModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
+        <div style="background: #11111a; border: 2px solid #fca311; border-radius: 8px; width: 95%; max-width: 850px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="background: #1d1d29; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222230;">
+                <h3 style="margin: 0; color: #ffd166;">🛠️ 대륙 비방 관리부 (어드민 관제 데스크)</h3>
+                <button class="btn btn-danger" onclick="closeAdminModal()" style="padding: 4px 10px;">닫기</button>
+            </div>
+            <div style="flex: 1; overflow-y: auto; padding: 20px;">
+                <h4 style="color: #fff; margin-bottom: 10px;">👥 대륙 등록 영주 명부 일체</h4>
+                <div id="adminUserList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 스킬 트리 모달 영역 -->
+    <div id="skillModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
+        <div class="skill-modal-content">
+            <!-- 헤더부 [스킬 초기화 🔄 버튼 포함] -->
+            <div style="background: #1d1d29; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222230;">
+                <h3 id="skillModalTitle" style="margin: 0; color: #ffd166; font-size: 1.3em;">🔮 영웅 스킬 전당</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" onclick="resetSkills()" style="padding: 6px 16px; background: #e53935; color: #fff;">스킬 초기화 🔄</button>
+                    <button class="btn btn-danger" onclick="closeSkillModal()" style="padding: 6px 16px;">스킬창 닫기 ❌</button>
+                </div>
+            </div>
+            
+            <!-- 슬롯 상황 -->
+            <div style="padding: 15px; background: #12121f; border-bottom: 1px solid #252538;">
+                <div style="color:#aaa; font-size:0.9em; font-weight:bold; margin-bottom:6px;">⚔️ 현재 활성화된 장착 스킬 슬롯</div>
+                <div id="equippedSlotsDisplay"></div>
+            </div>
+
+            <!-- 스킬 트리 갈래 선택 탭 바 -->
+            <div class="skill-tab-container">
+                <button id="tab_attack" class="skill-tab-btn active" onclick="setSkillTab('attack')">⚔️ 공격 계열</button>
+                <button id="tab_speed" class="skill-tab-btn" onclick="setSkillTab('speed')">⚡ 신속 계열</button>
+                <button id="tab_defense" class="skill-tab-btn" onclick="setSkillTab('defense')">🛡️ 방어 계열</button>
+                <button id="tab_magic" class="skill-tab-btn" onclick="setSkillTab('magic')">🧠 마법 계열</button>
+                <button id="tab_heal" class="skill-tab-btn" onclick="setSkillTab('heal')">🕊️ 회복 계열</button>
+            </div>
+
+            <!-- 마인드맵 뷰포트 영역 -->
+            <div class="mindmap-viewport">
+                <div id="skillTreeContainer" class="mindmap-branch-tree">
+                    <!-- 동적으로 5대 갈래 마인드맵 노드 가동 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 스크립트 파일 로드 부 -->
+    <script src="js/config.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/skills.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/battle.js"></script>
+    <script src="js/pvp.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>서버 명예의 전당 - 영지 쟁탈전</title>
+    <!-- 인게임 메인페이지와 동일한 테마 스타일시트 연동 -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body style="padding: 30px; background: #0c0c12; color: #ddd; font-family: 'Malgun Gothic', sans-serif;">
+
+    <h1 style="text-align: center; color: #ffd166; margin-bottom: 5px;">🏆 실시간 서버 명예의 전당 🏆</h1>
+    <p style="text-align: center; color: #a8a8b3; margin-bottom: 25px;">모든 서버 주권 영주들과 최강 영웅들의 기록입니다.</p>
+    
+    <div style="text-align: center; margin-bottom: 30px;">
+        <button class="btn" style="padding: 10px 25px; font-size: 1em; font-weight: bold; background: #fca311; color: #000;" onclick="window.location.href='index.html'">
+            🏰 인게임 메인 화면으로 돌아가기
+        </button>
+    </div>
+
+    <!-- 영주 랭킹과 영웅 랭킹을 시원하게 5대5 비율로 배치하는 반응형 레이아웃 그리드 -->
+    <div class="dashboard" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; max-width: 1300px; margin: 0 auto; background: transparent; padding: 0;">
+        
+        <!-- 왼쪽 패널: 영주 랭킹 보드 -->
+        <div class="panel" style="margin: 0; border: 2px solid #14213d; background: #15151e;">
+            <h2 style="color: #4da6ff; border-bottom: 2px solid #14213d; padding-bottom: 10px; margin-top: 0;">
+                📊 서버 영주 총 레벨 랭킹
+            </h2>
+            <table class="ranking-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="background: #14213d; color: #ffd166;">
+                        <th style="padding: 12px; border-bottom: 1px solid #333;">순위</th>
+                        <th style="padding: 12px; border-bottom: 1px solid #333;">영주 닉네임</th>
+                        <th style="padding: 12px; border-bottom: 1px solid #333;">총 영웅 레벨 합산</th>
+                    </tr>
+                </thead>
+                <tbody id="lordRankingBody">
+                    <!-- 스크립트로 동적 데이터가 삽입되는 공간 -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 오른쪽 패널: 최강 영웅 랭킹 보드 -->
+        <div class="panel" style="margin: 0; border: 2px solid #fca311; background: #15151e;">
+            <h2 style="color: #ffd166; border-bottom: 2px solid #fca311; padding-bottom: 10px; margin-top: 0;">
+                👑 서버 최강 명예 영웅 TOP 10 (개인전)
+            </h2>
+            <table class="ranking-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                <thead>
+                    <tr style="background: #2b1f0d; color: #ffd166;">
+                        <th style="padding: 12px; border-bottom: 1px solid #fca311;">순위</th>
+                        <th style="padding: 12px; border-bottom: 1px solid #fca311;">소속 영주 / 영웅 이름</th>
+                        <th style="padding: 12px; border-bottom: 1px solid #fca311;">종합 전투력 지표</th>
+                    </tr>
+                </thead>
+                <tbody id="heroRankingBody">
+                    <!-- 스크립트로 동적 데이터가 삽입되는 공간 -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- 백엔드 서버 인프라로부터 실시간 연동 스트리밍 스크립트 -->
+    <script>
+        async function loadAllRankings() {
+            try {
+                // 1. 서버의 월드 공통 데이터 엔드포인트 요청
+                const response = await fetch('/api/world');
+                const result = await response.json();
+                
+                if (!result.success) return;
+
+                // 2. 영주 랭킹 테이블 조립 렌더링
+                const lordTbody = document.getElementById('lordRankingBody');
+                lordTbody.innerHTML = "";
+                
+                if (result.ranking && result.ranking.length > 0) {
+                    result.ranking.forEach((lord, idx) => {
+                        let crown = idx === 0 ? "👑 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : "";
+                        // 메인화면과 통일성 있는 스타일 트랙 부여
+                        let bgStyle = idx < 3 ? "background: #1c2536;" : "";
+                        
+                        lordTbody.innerHTML += `
+                            <tr style="${bgStyle}">
+                                <td style="padding: 12px; border-bottom: 1px solid #222; font-weight: bold;">${idx + 1}등</td>
+                                <td style="padding: 12px; border-bottom: 1px solid #222;">${crown}${lord.nickname}</td>
+                                <td style="padding: 12px; border-bottom: 1px solid #222; color: #4da6ff; font-weight: bold;">총 Lv.${lord.totalLevel.toLocaleString()}</td>
+                            </tr>`;
+                    });
+                } else {
+                    lordTbody.innerHTML = `<tr><td colspan="3" style="padding:20px; text-align:center; color:#666;">등록된 영주 순위 정보가 없습니다.</td></tr>`;
+                }
+
+                // 3. 최강 영웅 TOP 10 랭킹 테이블 조립 렌더링 (신규 연동)
+                const heroTbody = document.getElementById('heroRankingBody');
+                heroTbody.innerHTML = "";
+
+                if (result.heroRanking && result.heroRanking.length > 0) {
+                    result.heroRanking.forEach((hero, idx) => {
+                        let medal = idx === 0 ? "👑 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : "";
+                        let bgStyle = idx < 3 ? "background: #2b2318;" : "";
+
+                        heroTbody.innerHTML += `
+                            <tr style="${bgStyle}">
+                                <td style="padding: 12px; border-bottom: 1px solid #222; font-weight: bold;">${idx + 1}위</td>
+                                <td style="padding: 12px; border-bottom: 1px solid #222;">
+                                    ${medal}<small style="color: #a8a8b3; margin-right: 4px;">(${hero.owner})</small> 
+                                    <span style="font-weight: bold; color: #fff;">${hero.name}</span> 
+                                    <small style="color: #ffd166; margin-left: 2px;">Lv.${hero.level}</small>
+                                </td>
+                                <td style="padding: 12px; border-bottom: 1px solid #222; color: #fca311; font-weight: bold;">
+                                    ${hero.power.toLocaleString()}
+                                </td>
+                            </tr>`;
+                    });
+                } else {
+                    heroTbody.innerHTML = `<tr><td colspan="3" style="padding:20px; text-align:center; color:#666;">등록된 명예의 전당 영웅이 없습니다.</td></tr>`;
+                }
+
+            } catch (error) {
+                console.error("랭킹 로드 오류:", error);
+            }
+        }
+
+        // 페이지 진입 즉시 로드 실행
+        loadAllRankings();
+    </script>
+</body>
+</html>
