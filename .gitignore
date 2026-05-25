@@ -1,0 +1,6 @@
+node_modules/
+database.json
+database.backup.json
+ngrok.exe
+*.log
+.env
